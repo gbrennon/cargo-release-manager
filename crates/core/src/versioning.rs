@@ -5,6 +5,8 @@ use toml_edit::{DocumentMut, Item, Table, TableLike, Value, value};
 
 use crate::{Bump, Project, VersionError};
 
+const DEPENDENCY_TABLES: [&str; 3] = ["dependencies", "dev-dependencies", "build-dependencies"];
+
 pub fn bump_version(current: &str, bump: Bump) -> Result<String, VersionError> {
     let mut version =
         Version::parse(current).map_err(|_| VersionError::InvalidVersion(current.to_owned()))?;
@@ -91,32 +93,27 @@ fn update_manifest_dependencies(
     target_version: &str,
     internal_crates: &[&str],
 ) {
-    for dependency_table_name in ["dependencies", "dev-dependencies", "build-dependencies"] {
-        update_named_dependency_table(
-            document,
-            dependency_table_name,
-            target_version,
-            internal_crates,
-        );
-    }
-    if let Some(workspace) = document
-        .get_mut("workspace")
-        .and_then(Item::as_table_like_mut)
-        .and_then(|workspace| workspace.get_mut("dependencies"))
-        .and_then(Item::as_table_mut)
-    {
-        update_dependency_table(workspace, target_version, internal_crates);
+    for (name, item) in document.iter_mut() {
+        update_dependency_item(&name, item, target_version, internal_crates);
     }
 }
 
-fn update_named_dependency_table(
-    document: &mut DocumentMut,
+fn update_dependency_item(
     name: &str,
+    item: &mut Item,
     target_version: &str,
     internal_crates: &[&str],
 ) {
-    if let Some(table) = document.get_mut(name).and_then(Item::as_table_mut) {
-        update_dependency_table(table, target_version, internal_crates);
+    if DEPENDENCY_TABLES.contains(&name) {
+        if let Some(table) = item.as_table_mut() {
+            update_dependency_table(table, target_version, internal_crates);
+        }
+        return;
+    }
+    if let Some(table) = item.as_table_like_mut() {
+        for (child_name, child) in table.iter_mut() {
+            update_dependency_item(&child_name, child, target_version, internal_crates);
+        }
     }
 }
 
@@ -124,6 +121,7 @@ pub fn update_project_versions(
     project: &Project,
     target_version: &str,
 ) -> Result<(), VersionError> {
+    update_workspace_manifest(project.manifest_path(), target_version)?;
     let internal_crates = project
         .packages()
         .iter()
@@ -139,17 +137,52 @@ pub fn update_project_versions(
     Ok(())
 }
 
+fn update_workspace_manifest(
+    manifest_path: &std::path::Path,
+    target_version: &str,
+) -> Result<(), VersionError> {
+    let manifest =
+        fs::read_to_string(manifest_path).map_err(|error| VersionError::Io(error.to_string()))?;
+    let mut document = parse_manifest(&manifest)?;
+    let Some(package) = document
+        .get_mut("workspace")
+        .and_then(Item::as_table_like_mut)
+        .and_then(|workspace| workspace.get_mut("package"))
+        .and_then(Item::as_table_like_mut)
+    else {
+        return Ok(());
+    };
+    package.insert("version", value(target_version));
+    fs::write(manifest_path, document.to_string())
+        .map_err(|error| VersionError::Io(error.to_string()))?;
+    Ok(())
+}
+
 fn update_dependency_table(table: &mut Table, target_version: &str, internal_crates: &[&str]) {
     for (name, dependency) in table.iter_mut() {
-        if !internal_crates.iter().any(|crate_name| name == *crate_name) {
+        let package_name = dependency_package_name(&name, dependency);
+        if !internal_crates
+            .iter()
+            .any(|crate_name| *crate_name == package_name)
+        {
             continue;
         }
         match dependency {
-            Item::Value(Value::InlineTable(inline)) if inline.get("path").is_some() => {
+            Item::Value(Value::InlineTable(inline)) => {
+                inline.remove("workspace");
                 inline.insert("version", Value::from(target_version));
             }
             Item::Value(Value::String(_)) => *dependency = value(target_version),
             _ => {}
         }
     }
+}
+
+fn dependency_package_name<'a>(name: &'a str, dependency: &'a Item) -> &'a str {
+    dependency
+        .as_value()
+        .and_then(Value::as_inline_table)
+        .and_then(|inline| inline.get("package"))
+        .and_then(Value::as_str)
+        .unwrap_or(name)
 }

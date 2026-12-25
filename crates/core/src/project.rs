@@ -7,6 +7,7 @@ use crate::{DiscoveryError, Package};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Project {
+    manifest_path: PathBuf,
     packages: Vec<Package>,
 }
 
@@ -53,7 +54,14 @@ impl Project {
                     .collect(),
             })
             .collect();
-        Ok(Self { packages })
+        Ok(Self {
+            manifest_path: manifest_path.to_path_buf(),
+            packages,
+        })
+    }
+
+    pub fn manifest_path(&self) -> &Path {
+        &self.manifest_path
     }
 
     pub fn packages(&self) -> &[Package] {
@@ -70,7 +78,9 @@ impl Project {
         let mut visited = HashSet::new();
         let mut visiting = HashSet::new();
         let mut order = Vec::new();
-        for package in packages.values() {
+        let mut roots = packages.values().collect::<Vec<_>>();
+        roots.sort_by(|left, right| left.name.cmp(&right.name));
+        for package in roots {
             visit(package, &packages, &mut visited, &mut visiting, &mut order)?;
         }
         Ok(order)
