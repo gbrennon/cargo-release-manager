@@ -1,9 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use cargo_metadata::MetadataCommand;
-
-use crate::{DiscoveryError, Package};
+use crate::{Package, ProjectError};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Project {
@@ -11,53 +9,12 @@ pub struct Project {
     packages: Vec<Package>,
 }
 
-pub fn find_manifest(start: &Path) -> Result<PathBuf, DiscoveryError> {
-    let mut directory = start.to_path_buf();
-    loop {
-        let manifest = directory.join("Cargo.toml");
-        if manifest.is_file() {
-            return Ok(manifest);
-        }
-        if !directory.pop() {
-            return Err(DiscoveryError::ManifestNotFound(
-                start.display().to_string(),
-            ));
-        }
-    }
-}
-
 impl Project {
-    pub fn discover(manifest_path: &Path) -> Result<Self, DiscoveryError> {
-        let metadata = MetadataCommand::new()
-            .manifest_path(manifest_path)
-            .no_deps()
-            .exec()
-            .map_err(|error| DiscoveryError::CargoMetadata(error.to_string()))?;
-        let workspace_members: HashSet<_> = metadata.workspace_members.iter().collect();
-        let packages = metadata
-            .packages
-            .into_iter()
-            .filter(|package| workspace_members.contains(&package.id))
-            .map(|package| Package {
-                name: package.name.to_string(),
-                version: package.version.to_string(),
-                manifest_path: package.manifest_path.into_std_path_buf(),
-                publish: package
-                    .publish
-                    .as_ref()
-                    .is_none_or(|registries| !registries.is_empty()),
-                internal_dependencies: package
-                    .dependencies
-                    .into_iter()
-                    .filter(|dependency| dependency.source.is_none())
-                    .map(|dependency| dependency.name.to_string())
-                    .collect(),
-            })
-            .collect();
-        Ok(Self {
-            manifest_path: manifest_path.to_path_buf(),
+    pub fn new(manifest_path: PathBuf, packages: Vec<Package>) -> Self {
+        Self {
+            manifest_path,
             packages,
-        })
+        }
     }
 
     pub fn manifest_path(&self) -> &Path {
@@ -68,7 +25,7 @@ impl Project {
         &self.packages
     }
 
-    pub fn publish_order(&self) -> Result<Vec<String>, DiscoveryError> {
+    pub fn publish_order(&self) -> Result<Vec<String>, ProjectError> {
         let packages: HashMap<_, _> = self
             .packages
             .iter()
@@ -93,12 +50,12 @@ fn visit(
     visited: &mut HashSet<String>,
     visiting: &mut HashSet<String>,
     order: &mut Vec<String>,
-) -> Result<(), DiscoveryError> {
+) -> Result<(), ProjectError> {
     if visited.contains(&package.name) {
         return Ok(());
     }
     if !visiting.insert(package.name.clone()) {
-        return Err(DiscoveryError::DependencyCycle(package.name.clone()));
+        return Err(ProjectError::DependencyCycle(package.name.clone()));
     }
     for dependency in &package.internal_dependencies {
         if let Some(dependency_package) = packages.get(dependency.as_str()) {
@@ -109,4 +66,50 @@ fn visit(
     visited.insert(package.name.clone());
     order.push(package.name.clone());
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    fn package(name: &str, dependencies: &[&str]) -> Package {
+        Package {
+            name: name.to_owned(),
+            version: "0.1.0".to_owned(),
+            manifest_path: PathBuf::from(format!("{name}/Cargo.toml")),
+            publish: true,
+            internal_dependencies: dependencies.iter().map(|name| (*name).to_owned()).collect(),
+        }
+    }
+
+    #[test]
+    fn publish_order_uses_alphabetical_roots_and_dependencies_first() {
+        let project = Project::new(
+            PathBuf::from("Cargo.toml"),
+            vec![
+                package("zeta", &[]),
+                package("alpha", &["zeta"]),
+                package("beta", &[]),
+            ],
+        );
+
+        assert_eq!(
+            project.publish_order().expect("publish order"),
+            vec!["zeta", "alpha", "beta"]
+        );
+    }
+
+    #[test]
+    fn publish_order_rejects_dependency_cycles() {
+        let project = Project::new(
+            PathBuf::from("Cargo.toml"),
+            vec![package("alpha", &["beta"]), package("beta", &["alpha"])],
+        );
+
+        assert_eq!(
+            project.publish_order(),
+            Err(ProjectError::DependencyCycle("alpha".to_owned()))
+        );
+    }
 }
