@@ -2,5 +2,12 @@
 name = "cargo-release-manager"
 version = "0.1.0"
 edition = "2024"
+description = "Manage versions and crates.io releases for Cargo projects."
+license = "MIT OR Apache-2.0"
 
 [dependencies]
+cargo-release-manager-cli = { path = "crates/cli", version = "0.1.0" }
+
+[workspace]
+members = ["crates/cli", "crates/core"]
+resolver = "3"
