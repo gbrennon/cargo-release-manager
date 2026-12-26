@@ -53,6 +53,39 @@ dependencies = [
 ]
 
 [[package]]
+name = "bankai"
+version = "0.1.0"
+dependencies = [
+ "bankai-cli",
+ "bankai-core",
+ "clap",
+]
+
+[[package]]
+name = "bankai-cli"
+version = "0.1.0"
+dependencies = [
+ "bankai-core",
+ "bankai-infrastructure",
+ "clap",
+]
+
+[[package]]
+name = "bankai-core"
+version = "0.1.0"
+
+[[package]]
+name = "bankai-infrastructure"
+version = "0.1.0"
+dependencies = [
+ "bankai-core",
+ "cargo_metadata",
+ "semver",
+ "tempfile",
+ "toml_edit",
+]
+
+[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -74,39 +107,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35af189006b9c0f00a064685c727031e3ed2d8020f7ba284d78cc2671bd36ea"
 dependencies = [
  "serde",
-]
-
-[[package]]
-name = "cargo-release-manager"
-version = "0.1.0"
-dependencies = [
- "cargo-release-manager-cli",
- "cargo-release-manager-core",
- "clap",
-]
-
-[[package]]
-name = "cargo-release-manager-cli"
-version = "0.1.0"
-dependencies = [
- "cargo-release-manager-core",
- "cargo-release-manager-infrastructure",
- "clap",
-]
-
-[[package]]
-name = "cargo-release-manager-core"
-version = "0.1.0"
-
-[[package]]
-name = "cargo-release-manager-infrastructure"
-version = "0.1.0"
-dependencies = [
- "cargo-release-manager-core",
- "cargo_metadata",
- "semver",
- "tempfile",
- "toml_edit",
 ]
 
 [[package]]
