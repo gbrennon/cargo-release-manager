@@ -154,10 +154,7 @@ impl<P: ApplicationPorts> Application<P> {
         }
         Ok(self
             .ports
-            .bump_version(
-                &first.version,
-                level.ok_or("missing bump level")?.into(),
-            )?)
+            .bump_version(&first.version, level.ok_or("missing bump level")?.into())?)
     }
 
     fn print_bump_plan(&self, project: &Project, target: &str) {

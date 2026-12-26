@@ -214,7 +214,6 @@ impl ApplicationPorts for MixedVersionFake {
     }
 }
 
-
 #[test]
 fn bump_dry_run_parses_and_routes_a_patch_plan_without_writing() {
     let bumped = Rc::new(RefCell::new(Vec::new()));
