@@ -81,6 +81,8 @@ name = "cargo-release-manager"
 version = "0.1.0"
 dependencies = [
  "cargo-release-manager-cli",
+ "cargo-release-manager-core",
+ "clap",
 ]
 
 [[package]]
