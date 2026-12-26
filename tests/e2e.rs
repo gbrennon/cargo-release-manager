@@ -19,6 +19,28 @@ fn project(version: &str) -> Project {
     )
 }
 
+fn mixed_version_project() -> Project {
+    Project::new(
+        PathBuf::from("Cargo.toml"),
+        vec![
+            Package {
+                name: "app".to_owned(),
+                version: "1.0.0".to_owned(),
+                manifest_path: PathBuf::from("app/Cargo.toml"),
+                publish: true,
+                internal_dependencies: Vec::new(),
+            },
+            Package {
+                name: "core".to_owned(),
+                version: "1.1.0".to_owned(),
+                manifest_path: PathBuf::from("core/Cargo.toml"),
+                publish: true,
+                internal_dependencies: Vec::new(),
+            },
+        ],
+    )
+}
+
 struct BumpDryRunFake {
     project: Project,
     bumped: Rc<RefCell<Vec<(String, Bump)>>>,
@@ -148,6 +170,50 @@ impl ApplicationPorts for PublishDryRunFake {
         Ok(())
     }
 }
+struct MixedVersionFake {
+    project: Project,
+    bumped: Rc<RefCell<Vec<(String, Bump)>>>,
+    updates: Rc<RefCell<Vec<String>>>,
+    publishes: Rc<RefCell<Vec<bool>>>,
+}
+
+impl ApplicationPorts for MixedVersionFake {
+    fn find_manifest(&self, _start: &Path) -> Result<PathBuf, Box<dyn std::error::Error>> {
+        Ok(PathBuf::from("Cargo.toml"))
+    }
+
+    fn discover_project(&self, _manifest: &Path) -> Result<Project, Box<dyn std::error::Error>> {
+        Ok(self.project.clone())
+    }
+
+    fn validate_version(&self, _version: &str) -> Result<(), Box<dyn std::error::Error>> {
+        Ok(())
+    }
+
+    fn bump_version(
+        &self,
+        current: &str,
+        bump: Bump,
+    ) -> Result<String, Box<dyn std::error::Error>> {
+        self.bumped.borrow_mut().push((current.to_owned(), bump));
+        Ok("2.0.0".to_owned())
+    }
+
+    fn update_project_versions(
+        &self,
+        _project: &Project,
+        target: &str,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        self.updates.borrow_mut().push(target.to_owned());
+        Ok(())
+    }
+
+    fn publish(&self, _project: &Project, dry_run: bool) -> Result<(), Box<dyn std::error::Error>> {
+        self.publishes.borrow_mut().push(dry_run);
+        Ok(())
+    }
+}
+
 
 #[test]
 fn bump_dry_run_parses_and_routes_a_patch_plan_without_writing() {
@@ -205,4 +271,27 @@ fn publish_dry_run_routes_the_discovered_project_without_mutation() {
         .unwrap();
 
     assert_eq!(*publishes.borrow(), vec![("app".to_owned(), true)]);
+}
+
+#[test]
+fn implicit_bump_rejects_mixed_versions_without_side_effects() {
+    let bumped = Rc::new(RefCell::new(Vec::new()));
+    let updates = Rc::new(RefCell::new(Vec::new()));
+    let publishes = Rc::new(RefCell::new(Vec::new()));
+    let fake = MixedVersionFake {
+        project: mixed_version_project(),
+        bumped: Rc::clone(&bumped),
+        updates: Rc::clone(&updates),
+        publishes: Rc::clone(&publishes),
+    };
+    let cli = Cli::try_parse_from(["cargo-release-manager", "bump", "minor"]).unwrap();
+
+    let error = Application::new(fake)
+        .run(cli, Path::new("fixture"))
+        .unwrap_err();
+
+    assert!(error.to_string().contains("inconsistent package versions"));
+    assert!(bumped.borrow().is_empty());
+    assert!(updates.borrow().is_empty());
+    assert!(publishes.borrow().is_empty());
 }
