@@ -1,6 +1,6 @@
 use std::fs;
 
-use cargo_release_manager_infrastructure::discover_project;
+use bankai_infrastructure::discover_project;
 
 #[test]
 fn treats_a_root_package_without_workspace_members_as_a_single_crate() {
