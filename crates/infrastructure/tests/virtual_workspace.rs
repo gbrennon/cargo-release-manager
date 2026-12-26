@@ -1,7 +1,6 @@
 use std::fs;
 
-use cargo_release_manager_core::Project;
-use cargo_release_manager_infrastructure::{discover_project, update_project_versions};
+use bankai_infrastructure::{discover_project, update_project_versions};
 use tempfile::TempDir;
 
 #[test]
