@@ -1,9 +1,9 @@
-use cargo_release_manager_core::Bump;
+use bankai_core::Bump;
 use clap::{Parser, Subcommand, ValueEnum};
 
 #[derive(Debug, Parser)]
 #[command(
-    name = "cargo-release-manager",
+    name = "bnk",
     version,
     about = "Manage Cargo crate versions and releases"
 )]
