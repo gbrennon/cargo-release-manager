@@ -33,9 +33,9 @@ impl Version {
 
 pub fn bump_version(version: Version, bump: Bump) -> Version {
     match bump {
-        Bump::Major => Version::new(version.major + 1, 0, 0),
-        Bump::Minor => Version::new(version.major, version.minor + 1, 0),
-        Bump::Patch => Version::new(version.major, version.minor, version.patch + 1),
+        Bump::Major => Version::new(version.major.saturating_add(1), 0, 0),
+        Bump::Minor => Version::new(version.major, version.minor.saturating_add(1), 0),
+        Bump::Patch => Version::new(version.major, version.minor, version.patch.saturating_add(1)),
     }
 }
 
@@ -70,6 +70,30 @@ mod tests {
         assert_eq!(
             bump_version(Version::new(1, 2, 3), Bump::Patch),
             Version::new(1, 2, 4)
+        );
+    }
+
+    #[test]
+    fn major_bump_saturates_at_u64_max() {
+        assert_eq!(
+            bump_version(Version::new(u64::MAX, 2, 3), Bump::Major),
+            Version::new(u64::MAX, 0, 0)
+        );
+    }
+
+    #[test]
+    fn minor_bump_saturates_at_u64_max() {
+        assert_eq!(
+            bump_version(Version::new(1, u64::MAX, 3), Bump::Minor),
+            Version::new(1, u64::MAX, 0)
+        );
+    }
+
+    #[test]
+    fn patch_bump_saturates_at_u64_max() {
+        assert_eq!(
+            bump_version(Version::new(1, 2, u64::MAX), Bump::Patch),
+            Version::new(1, 2, u64::MAX)
         );
     }
 
