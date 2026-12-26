@@ -1,7 +1,7 @@
 use std::error::Error;
 use std::path::{Path, PathBuf};
 
-use cargo_release_manager_core::{Bump, Project};
+use cargo_release_manager_core::{Bump, Project, ProjectError};
 use cargo_release_manager_infrastructure as infrastructure;
 use clap::Parser;
 
@@ -135,15 +135,29 @@ impl<P: ApplicationPorts> Application<P> {
             self.ports.validate_version(&version)?;
             return Ok(version);
         }
-        let current = project
+        let first = project
             .packages()
             .first()
-            .ok_or("Cargo project has no registered packages")?
-            .version
-            .as_str();
+            .ok_or("Cargo project has no registered packages")?;
+        if project
+            .packages()
+            .iter()
+            .any(|package| package.version != first.version)
+        {
+            let versions = project
+                .packages()
+                .iter()
+                .map(|package| format!("{}={}", package.name, package.version))
+                .collect::<Vec<_>>()
+                .join(", ");
+            return Err(ProjectError::InconsistentVersions(versions).into());
+        }
         Ok(self
             .ports
-            .bump_version(current, level.ok_or("missing bump level")?.into())?)
+            .bump_version(
+                &first.version,
+                level.ok_or("missing bump level")?.into(),
+            )?)
     }
 
     fn print_bump_plan(&self, project: &Project, target: &str) {
