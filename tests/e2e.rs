@@ -2,8 +2,8 @@ use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use cargo_release_manager_cli::{Application, ApplicationPorts, Cli};
-use cargo_release_manager_core::{Bump, Package, Project};
+use bankai_cli::{Application, ApplicationPorts, Cli};
+use bankai_core::{Bump, Package, Project};
 use clap::Parser;
 
 fn project(version: &str) -> Project {
@@ -225,7 +225,7 @@ fn bump_dry_run_parses_and_routes_a_patch_plan_without_writing() {
         updates: Rc::clone(&updates),
         publishes: Rc::clone(&publishes),
     };
-    let cli = Cli::try_parse_from(["cargo-release-manager", "--dry-run", "bump", "minor"]).unwrap();
+    let cli = Cli::try_parse_from(["bankai", "--dry-run", "bump", "minor"]).unwrap();
 
     Application::new(fake)
         .run(cli, Path::new("fixture"))
@@ -245,8 +245,7 @@ fn release_updates_then_re_discovers_and_publishes_the_new_project() {
         updates: Rc::clone(&updates),
         publishes: Rc::clone(&publishes),
     };
-    let cli =
-        Cli::try_parse_from(["cargo-release-manager", "release", "--version", "2.0.0"]).unwrap();
+    let cli = Cli::try_parse_from(["bankai", "release", "--version", "2.0.0"]).unwrap();
 
     Application::new(fake)
         .run(cli, Path::new("fixture"))
@@ -263,7 +262,7 @@ fn publish_dry_run_routes_the_discovered_project_without_mutation() {
         project: project("1.0.0"),
         publishes: Rc::clone(&publishes),
     };
-    let cli = Cli::try_parse_from(["cargo-release-manager", "--dry-run", "publish"]).unwrap();
+    let cli = Cli::try_parse_from(["bankai", "--dry-run", "publish"]).unwrap();
 
     Application::new(fake)
         .run(cli, Path::new("fixture"))
@@ -283,7 +282,7 @@ fn implicit_bump_rejects_mixed_versions_without_side_effects() {
         updates: Rc::clone(&updates),
         publishes: Rc::clone(&publishes),
     };
-    let cli = Cli::try_parse_from(["cargo-release-manager", "bump", "minor"]).unwrap();
+    let cli = Cli::try_parse_from(["bankai", "bump", "minor"]).unwrap();
 
     let error = Application::new(fake)
         .run(cli, Path::new("fixture"))
