@@ -2,11 +2,3 @@
 name = "cargo-release-manager-core"
 version = "0.1.0"
 edition = "2024"
-
-[dependencies]
-cargo_metadata = "0.19"
-semver = "1"
-toml_edit = "0.22"
-
-[dev-dependencies]
-tempfile = "3"

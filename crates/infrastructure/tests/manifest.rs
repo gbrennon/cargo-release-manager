@@ -1,6 +1,6 @@
 use std::fs;
 
-use cargo_release_manager_core::find_manifest;
+use cargo_release_manager_infrastructure::find_manifest;
 
 #[test]
 fn finds_the_nearest_parent_cargo_manifest() {

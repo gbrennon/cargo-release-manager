@@ -1,14 +1,14 @@
 use std::fs;
 use std::path::Path;
 
-use cargo_release_manager_core::Project;
+use cargo_release_manager_infrastructure::discover_project;
 use tempfile::TempDir;
 
 #[test]
 fn discovers_all_packages_registered_by_a_workspace_manifest() {
     let fixture = workspace_fixture();
 
-    let project = Project::discover(&fixture.path().join("Cargo.toml")).unwrap();
+    let project = discover_project(&fixture.path().join("Cargo.toml")).unwrap();
     let mut names = project
         .packages()
         .iter()
@@ -23,7 +23,7 @@ fn discovers_all_packages_registered_by_a_workspace_manifest() {
 fn orders_workspace_packages_by_internal_dependencies() {
     let fixture = workspace_fixture();
 
-    let project = Project::discover(&fixture.path().join("Cargo.toml")).unwrap();
+    let project = discover_project(&fixture.path().join("Cargo.toml")).unwrap();
 
     assert_eq!(
         project.publish_order().unwrap(),

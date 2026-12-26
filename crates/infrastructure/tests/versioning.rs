@@ -1,8 +1,27 @@
-use cargo_release_manager_core::{Bump, bump_version, update_manifest_versions};
+use cargo_release_manager_core::Bump;
+use cargo_release_manager_infrastructure::{
+    bump_version, update_manifest_versions, validate_version,
+};
 
 #[test]
 fn bumps_a_semver_version() {
     assert_eq!(bump_version("1.2.3", Bump::Minor).unwrap(), "1.3.0");
+}
+
+#[test]
+fn bumps_maxed_patch_without_panicking() {
+    let version = format!("1.2.{}", u64::MAX);
+    assert_eq!(bump_version(&version, Bump::Patch).unwrap(), version);
+}
+#[test]
+fn preserves_original_semver_parse_diagnostic_for_invalid_version() {
+    let error = validate_version("not-a-version").unwrap_err();
+
+    assert_eq!(
+        error.to_string(),
+        "unexpected character 'n' while parsing major version number"
+    );
+    assert_ne!(error.to_string(), "invalid version: not-a-version");
 }
 
 #[test]

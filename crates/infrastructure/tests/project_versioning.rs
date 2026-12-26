@@ -1,13 +1,14 @@
 use std::fs;
 
-use cargo_release_manager_core::{Project, update_project_versions};
+use cargo_release_manager_core::Project;
+use cargo_release_manager_infrastructure::{discover_project, update_project_versions};
 use tempfile::TempDir;
 
 #[test]
 fn updates_every_registered_package_manifest_to_one_version() {
     let fixture = workspace_fixture();
     let root_manifest = fixture.path().join("Cargo.toml");
-    let project = Project::discover(&root_manifest).unwrap();
+    let project = discover_project(&root_manifest).unwrap();
 
     update_project_versions(&project, "2.0.0").unwrap();
 

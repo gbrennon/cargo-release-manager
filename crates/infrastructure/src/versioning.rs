@@ -1,30 +1,42 @@
+use std::fmt;
 use std::fs;
 
-use semver::Version;
+use cargo_release_manager_core::{Bump, Project, Version, bump_version as core_bump_version};
+use semver::Version as SemverVersion;
 use toml_edit::{DocumentMut, Item, Table, TableLike, Value, value};
-
-use crate::{Bump, Project, VersionError};
 
 const DEPENDENCY_TABLES: [&str; 3] = ["dependencies", "dev-dependencies", "build-dependencies"];
 
-pub fn bump_version(current: &str, bump: Bump) -> Result<String, VersionError> {
-    let mut version =
-        Version::parse(current).map_err(|_| VersionError::InvalidVersion(current.to_owned()))?;
-    version.pre = semver::Prerelease::EMPTY;
-    version.build = semver::BuildMetadata::EMPTY;
-    match bump {
-        Bump::Major => {
-            version.major += 1;
-            version.minor = 0;
-            version.patch = 0;
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum VersionError {
+    InvalidVersion(String),
+    InvalidManifest(String),
+    Io(String),
+}
+
+impl fmt::Display for VersionError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidVersion(version) => write!(formatter, "invalid version: {version}"),
+            Self::InvalidManifest(error) => write!(formatter, "invalid Cargo manifest: {error}"),
+            Self::Io(error) => write!(formatter, "I/O error: {error}"),
         }
-        Bump::Minor => {
-            version.minor += 1;
-            version.patch = 0;
-        }
-        Bump::Patch => version.patch += 1,
     }
-    Ok(version.to_string())
+}
+
+impl std::error::Error for VersionError {}
+
+pub fn validate_version(version: &str) -> Result<(), Box<dyn std::error::Error>> {
+    SemverVersion::parse(version)
+        .map(|_| ())
+        .map_err(|error| Box::new(error) as Box<dyn std::error::Error>)
+}
+
+pub fn bump_version(current: &str, bump: Bump) -> Result<String, VersionError> {
+    let version = SemverVersion::parse(current)
+        .map_err(|_| VersionError::InvalidVersion(current.to_owned()))?;
+    let version = Version::new(version.major, version.minor, version.patch);
+    Ok(core_bump_version(version, bump).to_string())
 }
 
 pub fn update_manifest_versions(

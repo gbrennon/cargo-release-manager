@@ -81,6 +81,8 @@ name = "cargo-release-manager"
 version = "0.1.0"
 dependencies = [
  "cargo-release-manager-cli",
+ "cargo-release-manager-core",
+ "clap",
 ]
 
 [[package]]
@@ -88,14 +90,19 @@ name = "cargo-release-manager-cli"
 version = "0.1.0"
 dependencies = [
  "cargo-release-manager-core",
+ "cargo-release-manager-infrastructure",
  "clap",
- "semver",
 ]
 
 [[package]]
 name = "cargo-release-manager-core"
 version = "0.1.0"
+
+[[package]]
+name = "cargo-release-manager-infrastructure"
+version = "0.1.0"
 dependencies = [
+ "cargo-release-manager-core",
  "cargo_metadata",
  "semver",
  "tempfile",

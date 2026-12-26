@@ -1,6 +1,6 @@
 use std::fs;
 
-use cargo_release_manager_core::Project;
+use cargo_release_manager_infrastructure::discover_project;
 
 #[test]
 fn treats_a_root_package_without_workspace_members_as_a_single_crate() {
@@ -13,7 +13,7 @@ fn treats_a_root_package_without_workspace_members_as_a_single_crate() {
     fs::create_dir(directory.path().join("src")).unwrap();
     fs::write(directory.path().join("src/lib.rs"), "").unwrap();
 
-    let project = Project::discover(&directory.path().join("Cargo.toml")).unwrap();
+    let project = discover_project(&directory.path().join("Cargo.toml")).unwrap();
 
     assert_eq!(project.packages().len(), 1);
     assert_eq!(project.publish_order().unwrap(), ["single"]);
