@@ -35,7 +35,11 @@ pub fn bump_version(version: Version, bump: Bump) -> Version {
     match bump {
         Bump::Major => Version::new(version.major.saturating_add(1), 0, 0),
         Bump::Minor => Version::new(version.major, version.minor.saturating_add(1), 0),
-        Bump::Patch => Version::new(version.major, version.minor, version.patch.saturating_add(1)),
+        Bump::Patch => Version::new(
+            version.major,
+            version.minor,
+            version.patch.saturating_add(1),
+        ),
     }
 }
 
