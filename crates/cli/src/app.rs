@@ -1,8 +1,8 @@
 use std::error::Error;
 use std::path::{Path, PathBuf};
 
-use cargo_release_manager_core::{Bump, Project, ProjectError};
-use cargo_release_manager_infrastructure as infrastructure;
+use bankai_core::{Bump, Project, ProjectError};
+use bankai_infrastructure as infrastructure;
 use clap::Parser;
 
 use crate::parser::{BumpLevel, Cli, Command};
@@ -152,9 +152,8 @@ impl<P: ApplicationPorts> Application<P> {
                 .join(", ");
             return Err(ProjectError::InconsistentVersions(versions).into());
         }
-        Ok(self
-            .ports
-            .bump_version(&first.version, level.ok_or("missing bump level")?.into())?)
+        self.ports
+            .bump_version(&first.version, level.ok_or("missing bump level")?.into())
     }
 
     fn print_bump_plan(&self, project: &Project, target: &str) {
@@ -177,7 +176,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
 mod tests {
     use std::path::PathBuf;
 
-    use cargo_release_manager_core::{Package, Project};
+    use bankai_core::{Package, Project};
 
     use super::{Application, InfrastructurePorts};
 
