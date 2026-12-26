@@ -1,7 +1,5 @@
-use cargo_release_manager_core::Bump;
-use cargo_release_manager_infrastructure::{
-    bump_version, update_manifest_versions, validate_version,
-};
+use bankai_core::Bump;
+use bankai_infrastructure::{bump_version, update_manifest_versions, validate_version};
 
 #[test]
 fn bumps_a_semver_version() {
