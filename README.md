@@ -1,17 +1,36 @@
-# cargo-release-manager
+# bankai
 
-A crate-agnostic Rust CLI for managing versions and crates.io releases for the Cargo project in the current repository.
+A small Rust CLI for versioning and publishing Cargo projects.
 
-## Status
+## Quick start
 
-Repository scaffold only. Implementation will begin after the remote repository is created and the maintenance loop is explicitly started.
+Install from this repository with `cargo install --path .`, then run from a crate or workspace:
 
-## Planned scope
+```bash
+bnk bump patch
+bnk --dry-run release --version 1.2.0
+bnk publish
+```
 
-- Discover the nearest parent `Cargo.toml`.
-- Handle single-crate repositories and Cargo workspaces.
-- Initially bump all discovered publishable workspace crates to one version.
-- Update internal dependency version constraints.
-- Publish crates to crates.io in dependency order.
+For a local checkout, use `cargo run --manifest-path /path/to/bankai/Cargo.toml --` before the same arguments.
 
-This tool will not manage Git tags, changelogs, forge releases, or non-Cargo artifacts.
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `bump <major\|minor\|patch>` | Calculate and write the next version. |
+| `bump --version X.Y.Z` | Write an explicit version. |
+| `release <major\|minor\|patch>` | Bump, rediscover, and publish. |
+| `release --version X.Y.Z` | Release an explicit version. |
+| `publish` | Publish crates in dependency order. |
+
+Add `--dry-run` to print the planned changes or publish commands without writing or publishing.
+
+## Guides
+
+- [Documentation index](docs/README.md)
+- [Versioning guide](docs/guides/versioning.md)
+- [Workspace guide](docs/guides/workspaces.md)
+- [Operator manual](docs/manual.md)
+
+The tool updates Cargo manifests and internal dependency constraints. It does not manage Git tags, changelogs, forge releases, or non-Cargo artifacts.
