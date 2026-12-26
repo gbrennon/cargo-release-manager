@@ -1,10 +1,10 @@
 [package]
-name = "cargo-release-manager-infrastructure"
+name = "bankai-infrastructure"
 version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-cargo-release-manager-core = { path = "../core", version = "0.1.0" }
+bankai-core = { path = "../core", version = "0.1.0" }
 cargo_metadata = "0.19"
 semver = "1"
 toml_edit = "0.22"

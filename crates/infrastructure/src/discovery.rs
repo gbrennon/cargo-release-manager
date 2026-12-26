@@ -2,8 +2,8 @@ use std::collections::HashSet;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
+use bankai_core::{Package, Project};
 use cargo_metadata::MetadataCommand;
-use cargo_release_manager_core::{Package, Project};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DiscoveryError {

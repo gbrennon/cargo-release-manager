@@ -1,7 +1,7 @@
 use std::error::Error;
 use std::process::Command as ProcessCommand;
 
-use cargo_release_manager_core::Project;
+use bankai_core::Project;
 
 pub fn publish(project: &Project, dry_run: bool) -> Result<(), Box<dyn Error>> {
     for package in project.publish_order()? {

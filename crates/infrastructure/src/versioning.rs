@@ -1,7 +1,7 @@
 use std::fmt;
 use std::fs;
 
-use cargo_release_manager_core::{Bump, Project, Version, bump_version as core_bump_version};
+use bankai_core::{Bump, Project, Version, bump_version as core_bump_version};
 use semver::Version as SemverVersion;
 use toml_edit::{DocumentMut, Item, Table, TableLike, Value, value};
 
@@ -173,10 +173,7 @@ fn update_workspace_manifest(
 fn update_dependency_table(table: &mut Table, target_version: &str, internal_crates: &[&str]) {
     for (name, dependency) in table.iter_mut() {
         let package_name = dependency_package_name(&name, dependency);
-        if !internal_crates
-            .iter()
-            .any(|crate_name| *crate_name == package_name)
-        {
+        if !internal_crates.contains(&package_name) {
             continue;
         }
         match dependency {
