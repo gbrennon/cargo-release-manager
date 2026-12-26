@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::Path;
 
-use cargo_release_manager_infrastructure::discover_project;
+use bankai_infrastructure::discover_project;
 use tempfile::TempDir;
 
 #[test]
